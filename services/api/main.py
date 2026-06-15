@@ -290,3 +290,18 @@ async def dev_clear_sessions():
         raise HTTPException(status_code=404, detail="Not found")
     _sessions.clear()
     return {"message": "All dev sessions cleared"}
+
+
+# ------------------------------------------------------------------
+# Auth — sign out
+# ------------------------------------------------------------------
+
+@app.post("/api/v1/auth/signout")
+async def signout(response: Response):
+    """
+    Clear the auth_token httpOnly cookie so the browser session ends.
+    The frontend cannot clear an httpOnly cookie directly via JS, so this
+    endpoint is required for a fully secure sign-out.
+    """
+    response.delete_cookie("auth_token", httponly=True, samesite="lax", path="/")
+    return {"status": "signed out"}

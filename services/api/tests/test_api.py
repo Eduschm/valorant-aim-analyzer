@@ -276,6 +276,27 @@ def test_rate_limit_does_not_affect_other_endpoints(client):
         assert r.status_code == 200
 
 
+# ------------------------------------------------------------------ #
+# Sign-out  (Issue #50)
+# ------------------------------------------------------------------ #
+
+def test_signout_returns_200_and_clears_cookie(client):
+    """POST /api/v1/auth/signout must 200 and set the cookie's Max-Age to 0."""
+    resp = client.post("/api/v1/auth/signout")
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "signed out"}
+    # The response must delete the auth_token cookie (Max-Age=0 or expires in past)
+    cookie_header = resp.headers.get("set-cookie", "")
+    assert "auth_token" in cookie_header
+    assert "max-age=0" in cookie_header.lower() or 'expires=' in cookie_header.lower()
+
+
+def test_signout_idempotent_with_no_cookie(client):
+    """Calling signout without an active cookie still returns 200."""
+    resp = client.post("/api/v1/auth/signout")
+    assert resp.status_code == 200
+
+
 def test_friendly_403_surfaced_in_report(client):
     """A RiotAPIError 403 from the pipeline becomes the actionable VAL message."""
     from services.riot.client import RiotAPIError

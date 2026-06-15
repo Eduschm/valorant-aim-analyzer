@@ -3,20 +3,34 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { clearAnalyses } from '@/lib/storage'
+import { useAuthStore } from '@/lib/store'
+import { authApi } from '@/lib/api'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/motion'
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
 export default function SettingsPage() {
   const router = useRouter()
-  const [riotId,     setRiotId]     = useState('')
+  const { user, setUser, logout } = useAuthStore()
+
+  const [riotId,     setRiotId]     = useState(user?.riotId ?? '')
   const [savingRiot, setSavingRiot] = useState(false)
   const [riotMsg,    setRiotMsg]    = useState('')
   const [devLoading, setDevLoading] = useState(false)
   const [devMsg,     setDevMsg]     = useState('')
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    try {
+      await fetch(`${API_URL}/api/v1/auth/signout`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      // Proceed with local cleanup even if the backend call fails
+    }
+    logout()
     clearAnalyses()
-    document.cookie = 'auth_token=; Max-Age=0; path=/'
     router.push('/')
   }
 
@@ -24,20 +38,21 @@ export default function SettingsPage() {
     if (!riotId.includes('#')) { setRiotMsg('Format: Name#TAG'); return }
     setSavingRiot(true); setRiotMsg('')
     try {
-      const res = await fetch('/api/auth/link-riot-id', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameName: riotId.split('#')[0], tagLine: riotId.split('#')[1] }),
-      })
-      setRiotMsg(res.ok ? 'Riot ID linked.' : 'Failed — is the API running?')
-    } catch { setRiotMsg('Failed to connect to API.') }
-    finally { setSavingRiot(false) }
+      await authApi.linkRiotId(riotId)
+      if (user) setUser({ ...user, riotId })
+      setRiotMsg('Riot ID linked.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to connect to API.'
+      setRiotMsg(msg.replace(/^API \d+: /, '') || 'Failed — is the API running?')
+    } finally {
+      setSavingRiot(false)
+    }
   }
 
   const handleDevBypass = async () => {
     setDevLoading(true); setDevMsg('')
     try {
-      const res = await fetch('http://localhost:8000/api/v1/dev/create-account', {
+      const res = await fetch(`${API_URL}/api/v1/dev/create-account`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: 'dev@localhost' }),
@@ -47,6 +62,8 @@ export default function SettingsPage() {
     } catch { setDevMsg('Cannot reach API at localhost:8000') }
     finally { setDevLoading(false) }
   }
+
+  const linkedRiotId = user?.riotId || ''
 
   return (
     <PageTransition className="mx-auto max-w-xl space-y-6 p-6 sm:p-8">
@@ -61,12 +78,19 @@ export default function SettingsPage() {
         <p className="text-xs uppercase tracking-widest text-[#42495A]">Account info</p>
         <div>
           <label className="block text-[#42495A] text-xs uppercase tracking-widest mb-2">Email</label>
-          <input value="dev@localhost" disabled
+          <input value={user?.email ?? 'dev@localhost'} disabled
             className="w-full bg-[#0A0B0F] border border-[#1F2130] text-[#42495A] text-sm px-4 py-2.5 disabled:opacity-50" />
-          <p className="text-[#42495A] text-xs mt-1">Auth not yet enabled — email is fixed.</p>
+          {!user && (
+            <p className="text-[#42495A] text-xs mt-1">Auth not yet enabled — email is fixed.</p>
+          )}
         </div>
         <div>
-          <label className="block text-[#42495A] text-xs uppercase tracking-widest mb-2">Link Riot ID</label>
+          <label className="block text-[#42495A] text-xs uppercase tracking-widest mb-2">
+            {linkedRiotId ? 'Riot ID (linked)' : 'Link Riot ID'}
+          </label>
+          {linkedRiotId && (
+            <p className="text-[#7A8496] text-sm font-mono mb-2">{linkedRiotId}</p>
+          )}
           <div className="flex gap-2">
             <input
               value={riotId}
@@ -76,10 +100,17 @@ export default function SettingsPage() {
             />
             <button onClick={handleLinkRiotId} disabled={savingRiot}
               className="clip-corner-sm bg-[#FF4655] text-white text-xs font-semibold px-4 py-2 hover:bg-[#CC3542] transition disabled:opacity-40">
-              {savingRiot ? '...' : 'Link'}
+              {savingRiot ? '...' : linkedRiotId ? 'Update' : 'Link'}
             </button>
           </div>
-          {riotMsg && <p className="text-[#7A8496] text-xs mt-1">{riotMsg}</p>}
+          {riotMsg && (
+            <p
+              className={`text-xs mt-1 ${riotMsg === 'Riot ID linked.' ? 'text-green-400' : 'text-[#7A8496]'}`}
+              data-testid="riot-msg"
+            >
+              {riotMsg}
+            </p>
+          )}
         </div>
       </Reveal>
 
