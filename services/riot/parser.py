@@ -12,6 +12,9 @@ from contracts.schemas import MatchStat, RiotReport
 _WEAPONS_PATH = os.path.join(os.path.dirname(__file__), "data", "weapons.json")
 _WEAPONS: dict[str, str] | None = None
 
+_AGENTS_PATH = os.path.join(os.path.dirname(__file__), "data", "agents.json")
+_AGENTS: dict[str, str] | None = None
+
 
 def _load_weapons() -> dict[str, str]:
     global _WEAPONS
@@ -29,6 +32,24 @@ def weapon_uuid_to_name(uuid: str, weapons: dict[str, str] | None = None) -> str
     if weapons is None:
         weapons = _load_weapons()
     return weapons.get(uuid.lower(), uuid)
+
+
+def _load_agents() -> dict[str, str]:
+    global _AGENTS
+    if _AGENTS is None:
+        try:
+            with open(_AGENTS_PATH) as f:
+                _AGENTS = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            _AGENTS = {}
+    return _AGENTS
+
+
+def agent_uuid_to_name(uuid: str, agents: dict[str, str] | None = None) -> str:
+    """Resolve a Riot agent characterId UUID to a display name; return the UUID on miss."""
+    if agents is None:
+        agents = _load_agents()
+    return agents.get(uuid.lower(), uuid)
 
 
 # Riot competitiveTier int -> human-readable rank name.
@@ -86,9 +107,8 @@ def parse_match(raw_match: dict, puuid: str) -> MatchStat | None:
     team    = next((t for t in teams if t.get("teamId") == team_id), {})
     won     = team.get("won", False)
 
-    # Agent name: characterId is a UUID — use it directly for now
-    # (resolve to human names via Valorant content API if needed later)
-    agent = player.get("characterId", "Unknown")
+    # characterId is a UUID; resolve to a display name (e.g. "Jett")
+    agent = agent_uuid_to_name(player.get("characterId", "Unknown"))
 
     # Riot exposes the player's rank for the match via competitiveTier
     competitive_tier = int(player.get("competitiveTier", 0) or 0)
