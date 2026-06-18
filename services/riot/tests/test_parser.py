@@ -198,6 +198,54 @@ def test_extract_top_weapon_resolves_to_display_name():
 
 
 # ------------------------------------------------------------------ #
+# Agent UUID → name resolution  (Issue #47)
+# ------------------------------------------------------------------ #
+
+from services.riot.parser import agent_uuid_to_name
+
+
+def test_agent_uuid_resolves_known_jett():
+    assert agent_uuid_to_name("add6443a-41bd-e414-f6ad-e58d267f4e95") == "Jett"
+
+
+def test_agent_uuid_resolves_sage():
+    assert agent_uuid_to_name("569fdd95-4d10-43ab-ca70-79becc718b46") == "Sage"
+
+
+def test_agent_uuid_unknown_falls_back_to_uuid():
+    unknown = "00000000-0000-0000-0000-000000000000"
+    assert agent_uuid_to_name(unknown) == unknown
+
+
+def test_agent_uuid_case_insensitive():
+    upper = "ADD6443A-41BD-E414-F6AD-E58D267F4E95"
+    assert agent_uuid_to_name(upper) == "Jett"
+
+
+def test_agent_uuid_custom_table():
+    table = {"abc-123": "TestAgent"}
+    assert agent_uuid_to_name("abc-123", agents=table) == "TestAgent"
+    assert agent_uuid_to_name("xyz-999", agents=table) == "xyz-999"
+
+
+def test_parse_match_resolves_agent_to_display_name():
+    """parse_match returns a human agent name, not a raw UUID, when known."""
+    match = {
+        "matchInfo": {"matchId": "m1", "numberOfRounds": 10},
+        "players": [{
+            "puuid": PUUID, "teamId": "Red",
+            "characterId": "569fdd95-4d10-43ab-ca70-79becc718b46",
+            "competitiveTier": 13,
+            "stats": {"kills": 5, "deaths": 2, "assists": 0, "headshots": 3, "bodyshots": 7, "legshots": 0, "score": 1000},
+        }],
+        "teams": [{"teamId": "Red", "won": True}],
+    }
+    stat = parse_match(match, PUUID)
+    assert stat is not None
+    assert stat.agent == "Sage"
+
+
+# ------------------------------------------------------------------ #
 # Real ADR from per-round damage data  (Issue #23)
 # ------------------------------------------------------------------ #
 
