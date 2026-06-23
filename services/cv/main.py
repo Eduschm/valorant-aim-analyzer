@@ -23,7 +23,8 @@ configure_logging()
 logger = get_logger("services.cv.main")
 
 import config
-from src.detector       import Detector, CrosshairDetector
+from src.detector       import Detector
+from src.crosshair      import CrosshairDetector
 from src.tracker        import Tracker
 from src.aim_analyzer   import AimAnalyzer
 from src.reporter       import VideoAnnotator, Reporter
