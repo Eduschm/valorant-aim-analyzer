@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next'
+import type { Metadata } from 'next'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 
@@ -84,17 +84,18 @@ export default function RoadmapPage() {
 
         <div className="mt-14 space-y-4">
           {PHASES.map((p) => (
-            <div key={p.phase} className="glass rounded-xl p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div key={p.phase} className="group relative glass rounded-xl p-6 transition-all duration-300 hover:border-val-accent/40 hover:shadow-[0_0_20px_rgba(67,97,238,0.15)]">
+              <div className="absolute inset-0 bg-gradient-to-r from-val-accent/0 via-val-accent/[0.03] to-val-accent/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-xl pointer-events-none" />
+              <div className="relative flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-[#42495A]">{p.phase}</span>
-                  <h2 className="font-display text-xl font-bold tracking-wide">{p.title}</h2>
+                  <h2 className="font-display text-xl font-bold tracking-wide group-hover:text-white transition-colors">{p.title}</h2>
                 </div>
                 <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_STYLES[p.status]}`}>
                   {p.status}
                 </span>
               </div>
-              <ul className="mt-4 space-y-2">
+              <ul className="relative mt-4 space-y-2">
                 {p.items.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-[#C7CDDA]">
                     <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-val-accent" />

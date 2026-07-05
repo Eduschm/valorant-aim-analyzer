@@ -6,6 +6,7 @@ interface User {
   riotId: string
   gameName: string
   tagLine: string
+  isPaid?: boolean
 }
 
 interface AuthStore {

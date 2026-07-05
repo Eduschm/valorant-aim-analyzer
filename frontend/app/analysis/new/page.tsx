@@ -1,7 +1,8 @@
-﻿import Link from 'next/link'
-import { ArrowLeft, Crosshair } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { AnalysisForm } from '@/components/analysis/AnalysisForm'
 import { Reveal } from '@/components/ui/motion'
+import { AppLogo } from '@/components/ui/AppLogo'
 
 export default function NewAnalysisPage() {
   return (
@@ -10,15 +11,7 @@ export default function NewAnalysisPage() {
       <div className="pointer-events-none absolute inset-0 bg-grid aurora" />
 
       <nav className="relative flex h-14 items-center justify-between border-b border-[#1F2130] px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center clip-corner-sm bg-gradient-to-br from-val-accent to-val-accent-dark">
-            <Crosshair className="h-4 w-4 text-white" />
-          </span>
-          <span className="font-display text-lg font-bold uppercase tracking-widest">
-            <span className="text-val-accent">AimLab</span>
-            <span className="text-[#F0F1F5]">VAL</span>
-          </span>
-        </Link>
+        <AppLogo size="sm" />
         <Link href="/auth/signin" className="text-xs text-[#42495A] transition hover:text-[#F0F1F5]">
           Sign in
         </Link>

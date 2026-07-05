@@ -26,6 +26,9 @@ export function RiotIdLinkForm() {
       // Mock API call to validate with Riot API
       await new Promise(resolve => setTimeout(resolve, 1500))
       
+      const fullId = `${gameName}#${tagLine}`
+      localStorage.setItem('aimlab_last_riot_id', fullId)
+      
       // In a real app:
       // const response = await fetch('/api/auth/link-riot-id', {
       //   method: 'POST',

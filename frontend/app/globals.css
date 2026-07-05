@@ -216,3 +216,11 @@ body {
   clip-path: polygon(100% 0, 0 100%, 100% 100%);
 }
 
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 15s linear infinite;
+}
+

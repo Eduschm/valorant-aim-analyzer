@@ -12,6 +12,7 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
 import { AgentIcon } from '@/components/ui/AgentIcon'
 import { RankBadge } from '@/components/ui/RankBadge'
 import { Celebrate } from '@/components/ui/Celebrate'
+import { AppLogo } from '@/components/ui/AppLogo'
 
 interface Report {
   report_id: string
@@ -94,7 +95,7 @@ export default function AnalysisReportPage() {
       clearInterval(interval)
       clearInterval(logInterval)
     }
-  }, [report])
+  }, [report?.status === 'done'])
 
   // Poll until done
   useEffect(() => {
@@ -236,15 +237,7 @@ export default function AnalysisReportPage() {
 
       {/* Nav */}
       <nav className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#1F2130] bg-[#070B18]/85 px-6 backdrop-blur">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center clip-corner-sm bg-gradient-to-br from-val-accent to-val-accent-dark">
-            <Crosshair className="h-4 w-4 text-white" />
-          </span>
-          <span className="font-display text-lg font-bold uppercase tracking-widest">
-            <span className="text-val-accent">AimLab</span>
-            <span className="text-[#F0F1F5]">VAL</span>
-          </span>
-        </Link>
+        <AppLogo size="sm" />
         <div className="flex items-center gap-4">
           <Link href="/tracker" className="text-xs text-[#7A8496] transition hover:text-[#F0F1F5]">
             Tracker

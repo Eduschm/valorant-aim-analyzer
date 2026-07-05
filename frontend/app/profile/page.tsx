@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -8,6 +8,7 @@ import { getAllAnalyses, StoredAnalysis } from '@/lib/storage'
 import { MOCK_REPORT } from '@/lib/mock/analysis'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/motion'
+import { useAuthStore } from '@/lib/store'
 
 const FREE_LIMIT = 10
 
@@ -26,6 +27,8 @@ function Delta({ current, prev, format }: { current: number; prev: number | null
 
 export default function ProfilePage() {
   const [analyses, setAnalyses] = useState<StoredAnalysis[]>([])
+  const { user } = useAuthStore()
+  const isPaid = user?.isPaid || false
 
   useEffect(() => {
     const stored = getAllAnalyses()
@@ -109,26 +112,61 @@ export default function ProfilePage() {
         <div className="glass space-y-3 rounded-xl p-6">
           <div className="flex items-center justify-between">
             <p className="text-xs uppercase tracking-widest text-[#42495A]">Usage</p>
-            <span className="rounded-full border border-[#1F2130] px-2 py-0.5 text-xs text-[#7A8496]">Free tier</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs ${isPaid ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-[#1F2130] text-[#7A8496]'}`}>
+              {isPaid ? 'Pro tier' : 'Free tier'}
+            </span>
           </div>
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-[#7A8496]">{usedThisMonth} of {FREE_LIMIT} analyses this month</span>
-            <span className="text-xs text-[#42495A]">{FREE_LIMIT - usedThisMonth} remaining</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1F2130]">
-            <motion.div
-              className="h-1.5 rounded-full bg-gradient-to-r from-val-accent to-val-accent-dark"
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.min(100, (usedThisMonth / FREE_LIMIT) * 100)}%` }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-            />
-          </div>
-          <Link
-            href="/settings"
-            className="clip-corner-sm mt-1 inline-flex items-center gap-2 bg-val-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-val-accent-dark"
-          >
-            Upgrade for unlimited <ArrowRight className="h-3 w-3" />
-          </Link>
+          {isPaid ? (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-[#7A8496]">Unlimited analyses</span>
+              <span className="text-xs text-[#42495A]">Active</span>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-[#7A8496]">{usedThisMonth} of {FREE_LIMIT} analyses this month</span>
+                <span className="text-xs text-[#42495A]">{FREE_LIMIT - usedThisMonth} remaining</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1F2130]">
+                <motion.div
+                  className="h-1.5 rounded-full bg-gradient-to-r from-val-accent to-val-accent-dark"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, (usedThisMonth / FREE_LIMIT) * 100)}%` }}
+                  transition={{ duration: 0.9, ease: 'easeOut' }}
+                />
+              </div>
+              <Link
+                href="/settings"
+                className="clip-corner-sm mt-1 inline-flex items-center gap-2 bg-val-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-val-accent-dark"
+              >
+                Upgrade for unlimited <ArrowRight className="h-3 w-3" />
+              </Link>
+            </>
+          )}
+        </div>
+      </Reveal>
+
+      {/* Recent Analyses List */}
+      <Reveal delay={0.15}>
+        <div className="glass space-y-4 rounded-xl p-6">
+          <p className="text-xs uppercase tracking-widest text-[#42495A]">Recent History</p>
+          {analyses.length === 0 ? (
+            <p className="text-sm text-[#7A8496]">No analyses saved yet.</p>
+          ) : (
+            <div className="divide-y divide-[#1F2130]">
+              {analyses.map(a => (
+                <div key={a.id} className="flex items-center justify-between py-3 group">
+                  <div>
+                    <p className="text-[#F0F1F5] font-mono text-sm">{a.riot_id}</p>
+                    <p className="text-[#7A8496] text-xs">{new Date(a.saved_at).toLocaleDateString()}</p>
+                  </div>
+                  <Link href={`/analysis/${a.id}`} className="text-val-accent text-xs hover:underline opacity-0 sm:group-hover:opacity-100 transition">
+                    View Report →
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Reveal>
 
