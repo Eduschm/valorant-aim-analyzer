@@ -5,7 +5,9 @@ import { Search } from 'lucide-react'
 import Link from 'next/link'
 import { FaqAccordion, FAQ_ITEMS } from '@/components/marketing/FaqAccordion'
 
-const CATEGORIES = ['All', 'SECURITY', 'ACCURACY', 'PRIVACY', 'CLIPS', 'BILLING']
+// Derived from the shared FAQ data so the filter list can never drift out of
+// sync with the tags actually present in faq-data.ts.
+const CATEGORIES = ['All', ...Array.from(new Set(FAQ_ITEMS.map((item) => item.tag)))]
 
 export function FaqClient() {
   const [search, setSearch] = useState('')
