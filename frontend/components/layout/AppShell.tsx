@@ -13,7 +13,6 @@ import {
   User,
   Menu,
   X,
-  Crosshair,
 } from 'lucide-react'
 import { clearAnalyses } from '@/lib/storage'
 import { AppLogo } from '@/components/ui/AppLogo'
