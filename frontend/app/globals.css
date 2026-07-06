@@ -13,6 +13,7 @@
   --accent-hover:  48 70 192;    /* #3046C0 */
   --accent-mid:    142 157 245;  /* #8E9DF5 gradient mid */
   --danger:        255 70 85;    /* #FF4655 losses / errors only */
+  --cyan:          0 240 255;    /* #00f0ff */
 }
 
 * {
@@ -172,9 +173,10 @@ body {
 }
 
 /* Custom glow text classes */
-.text-val-cyan { color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.4); }
 .text-val-yellow { color: #ffea00; text-shadow: 0 0 8px rgba(255, 234, 0, 0.4); }
 .text-glow-accent { text-shadow: 0 0 10px rgb(var(--accent) / 0.6); }
+/* text-val-cyan now gets its color from the Tailwind `val-cyan` token; keep the glow */
+.text-val-cyan { text-shadow: 0 0 8px rgb(var(--cyan) / 0.4); }
 
 /* ---------- Aim Target Visualizer Animations ---------- */
 @keyframes target-pop {
@@ -214,5 +216,13 @@ body {
   width: 10px; height: 10px;
   background: rgb(var(--accent));
   clip-path: polygon(100% 0, 0 100%, 100% 100%);
+}
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 15s linear infinite;
 }
 

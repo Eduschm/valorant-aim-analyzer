@@ -16,6 +16,7 @@ import {
   Crosshair,
 } from 'lucide-react'
 import { clearAnalyses } from '@/lib/storage'
+import { AppLogo } from '@/components/ui/AppLogo'
 import { useAuthStore } from '@/lib/store'
 import { isMockMode } from '@/lib/api'
 
@@ -28,17 +29,7 @@ const NAV = [
 ]
 
 function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2 group">
-      <span className="relative flex h-8 w-8 items-center justify-center clip-corner-sm bg-gradient-to-br from-val-accent to-val-accent-dark shadow-accent-glow-sm">
-        <Crosshair className="h-4 w-4 text-white" />
-      </span>
-      <span className="font-display text-base font-bold tracking-widest uppercase">
-        <span className="text-val-accent">AimLab</span>
-        <span className="text-[#F0F1F5]">VAL</span>
-      </span>
-    </Link>
-  )
+  return <AppLogo size="sm" />
 }
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

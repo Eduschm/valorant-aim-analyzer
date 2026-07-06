@@ -1,10 +1,11 @@
-﻿'use client'
+'use client'
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Crosshair, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
+import { AppLogo } from '@/components/ui/AppLogo'
 
 /** Public marketing nav. Shared by the landing page and all standalone pages. */
 const NAV = [
@@ -15,17 +16,7 @@ const NAV = [
 ]
 
 function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2">
-      <span className="flex h-7 w-7 items-center justify-center clip-corner-sm bg-gradient-to-br from-val-accent to-val-accent-dark">
-        <Crosshair className="h-4 w-4 text-white" />
-      </span>
-      <span className="font-display text-lg font-bold uppercase tracking-widest">
-        <span className="text-val-accent">AimLab</span>
-        <span className="text-[#F0F1F5]">VAL</span>
-      </span>
-    </Link>
-  )
+  return <AppLogo size="sm" />
 }
 
 export function SiteHeader() {

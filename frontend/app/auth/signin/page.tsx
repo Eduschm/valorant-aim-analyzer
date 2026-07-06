@@ -1,6 +1,6 @@
-﻿'use client'
+'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
@@ -14,11 +14,28 @@ export default function SignInPage() {
   const [sent, setSent] = useState(false)
   const [devLoading, setDevLoading] = useState(false)
   const [error, setError] = useState('')
+  const [demoMode, setDemoMode] = useState(false)
+
+  useEffect(() => {
+    setDemoMode(localStorage.getItem('aimlab_demo_mode') === 'true')
+  }, [])
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setLoading(true)
+
+    if (demoMode || process.env.NEXT_PUBLIC_MOCK_MODE === 'true') {
+      setSent(true)
+      setTimeout(() => {
+        document.cookie = 'auth_token=demo_auth_token; path=/; max-age=604800'
+        document.cookie = 'demo_mode=true; path=/; max-age=604800'
+        localStorage.setItem('aimlab_demo_mode', 'true')
+        router.push('/dashboard')
+      }, 2000)
+      return
+    }
+
     try {
       const res = await fetch('/api/auth/signin', {
         method: 'POST',

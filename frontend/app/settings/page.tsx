@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { clearAnalyses } from '@/lib/storage'
 import { PageTransition } from '@/components/ui/PageTransition'
