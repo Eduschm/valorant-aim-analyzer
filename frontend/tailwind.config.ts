@@ -20,10 +20,8 @@ const config: Config = {
           'accent-mid':  'rgb(var(--accent-mid) / <alpha-value>)',
           // Semantic danger (losses / errors) — stays red
           danger:        'rgb(var(--danger) / <alpha-value>)',
-          // Backward-compat aliases: any leftover val-red* class renders blue
-          red:        'rgb(var(--accent) / <alpha-value>)',
-          'red-dark': 'rgb(var(--accent-hover) / <alpha-value>)',
-          'red-glow': 'rgb(var(--accent) / 0.12)',
+          // Cyan accent used for demo/badge highlights
+          cyan:         'rgb(var(--cyan) / <alpha-value>)',
           text:         '#F0F1F5',
           subtle:       '#7A8496',
           muted:        '#42495A',
@@ -43,9 +41,6 @@ const config: Config = {
         // Aliases so existing shadow-red-glow* classes stay valid (now blue)
         'red-glow':    '0 0 24px rgb(var(--accent) / 0.25)',
         'red-glow-sm': '0 0 12px rgb(var(--accent) / 0.15)',
-      },
-      animation: {
-        'spin-slow': 'spin 2s linear infinite',
       },
     },
   },
