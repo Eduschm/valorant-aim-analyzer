@@ -3,6 +3,8 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
+import json
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
@@ -121,3 +123,94 @@ async def test_async_context_manager_closes_client():
         assert client._client is not None
     # after exit, close() was called — httpx.AsyncClient is closed
     assert client._client.is_closed
+
+
+# ------------------------------------------------------------------ #
+# Redis match cache (issue #12)
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_get_match_no_redis_url_skips_cache(monkeypatch):
+    """REDIS_URL unset — get_match() behaves exactly as before, no cache calls."""
+    from services.riot import client as client_module
+    monkeypatch.setattr(client_module, "REDIS_URL", "")
+    monkeypatch.setattr(client_module, "_redis", None)
+
+    match_data = {"matchInfo": {"matchId": "xyz"}, "players": [], "teams": []}
+    resp = _mock_response(200, match_data)
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resp)) as mock_get:
+        async with RiotClient("na") as client:
+            result = await client.get_match("xyz")
+
+    assert result["matchInfo"]["matchId"] == "xyz"
+    mock_get.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_get_match_cache_miss_stores_result(monkeypatch):
+    """REDIS_URL set, cache miss — fetches from API and writes the result back."""
+    from services.riot import client as client_module
+    monkeypatch.setattr(client_module, "REDIS_URL", "redis://localhost:6379")
+    monkeypatch.setattr(client_module, "_redis", None)
+
+    mock_redis = MagicMock()
+    mock_redis.get = AsyncMock(return_value=None)
+    mock_redis.set = AsyncMock(return_value=True)
+
+    match_data = {"matchInfo": {"matchId": "abc"}, "players": [], "teams": []}
+    resp = _mock_response(200, match_data)
+    with patch("redis.asyncio.from_url", return_value=mock_redis) as mock_from_url, \
+         patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resp)) as mock_get:
+        async with RiotClient("na") as client:
+            result = await client.get_match("abc")
+
+    assert result == match_data
+    mock_from_url.assert_called_once_with("redis://localhost:6379", decode_responses=True)
+    mock_get.assert_called_once()
+    mock_redis.get.assert_awaited_once_with("match:abc")
+    mock_redis.set.assert_awaited_once()
+    set_args, set_kwargs = mock_redis.set.call_args
+    assert set_args[0] == "match:abc"
+    assert json.loads(set_args[1]) == match_data
+    assert set_kwargs["ex"] == 86400
+
+
+@pytest.mark.asyncio
+async def test_get_match_cache_hit_skips_api_call(monkeypatch):
+    """REDIS_URL set, cache hit — the Riot API is never called."""
+    from services.riot import client as client_module
+    monkeypatch.setattr(client_module, "REDIS_URL", "redis://localhost:6379")
+    monkeypatch.setattr(client_module, "_redis", None)
+
+    match_data = {"matchInfo": {"matchId": "cached"}, "players": [], "teams": []}
+    mock_redis = MagicMock()
+    mock_redis.get = AsyncMock(return_value=json.dumps(match_data))
+
+    with patch("redis.asyncio.from_url", return_value=mock_redis), \
+         patch.object(httpx.AsyncClient, "get", new=AsyncMock()) as mock_get:
+        async with RiotClient("na") as client:
+            result = await client.get_match("cached")
+
+    assert result == match_data
+    mock_get.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_get_match_redis_failure_falls_back_to_api(monkeypatch):
+    """Redis raising on GET/SET must never break the request — API path still works."""
+    from services.riot import client as client_module
+    monkeypatch.setattr(client_module, "REDIS_URL", "redis://localhost:6379")
+    monkeypatch.setattr(client_module, "_redis", None)
+
+    mock_redis = MagicMock()
+    mock_redis.get = AsyncMock(side_effect=ConnectionError("redis down"))
+    mock_redis.set = AsyncMock(side_effect=ConnectionError("redis down"))
+
+    match_data = {"matchInfo": {"matchId": "resilient"}, "players": [], "teams": []}
+    resp = _mock_response(200, match_data)
+    with patch("redis.asyncio.from_url", return_value=mock_redis), \
+         patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resp)):
+        async with RiotClient("na") as client:
+            result = await client.get_match("resilient")
+
+    assert result == match_data

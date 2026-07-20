@@ -65,6 +65,7 @@ class RiotReport:
     top_agent:        str
     top_weapon:       str
     win_rate:         float
+    region:           str = "na"   # v1.1: auto-detected region ("na"/"eu"/"ap"/"kr"/"latam"/"br")
 
 
 # ---------- LLM service output ----------
