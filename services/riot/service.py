@@ -25,6 +25,10 @@ from .henrik_parser import parse_henrik_match, rank_from_mmr
 configure_logging()
 logger = get_logger("services.riot.service")
 
+# Candidate regions tried in order when the caller's region guess is wrong.
+# The requested region (or the default "na") is always tried first.
+_REGION_FALLBACK_ORDER = ["na", "eu", "ap", "kr"]
+
 
 def _resolve_provider() -> str:
     """Pick the match-data provider. Explicit MATCH_PROVIDER wins; otherwise use
@@ -56,11 +60,23 @@ async def get_riot_report(riot_id: str, region: str = "na", match_count: int = 2
 async def _get_report_henrik(
     game_name: str, tag_line: str, region: str, match_count: int
 ) -> RiotReport:
+    """
+    Region auto-detection: Henrik's account lookup doesn't take a region in its
+    URL, so it succeeds regardless of the client's affinity and its response
+    includes the account's true `region`. We use that resolved region — not the
+    caller's guess — for the region-scoped matches/MMR calls, so a wrong or
+    omitted `region` argument no longer breaks EU/AP/KR players.
+    """
     async with HenrikClient(region) as client:
         account = await client.get_account(game_name, tag_line)
-        puuid = account.get("puuid", "")
-        logger.debug("Henrik resolved puuid=%s for %s#%s", puuid, game_name, tag_line)
+    puuid = account.get("puuid", "")
+    resolved_region = account.get("region") or region
+    logger.debug(
+        "Henrik resolved puuid=%s for %s#%s, region=%s (requested=%s)",
+        puuid, game_name, tag_line, resolved_region, region,
+    )
 
+    async with HenrikClient(resolved_region) as client:
         raw_matches = await client.get_matches(game_name, tag_line, size=match_count)
         matches = []
         for raw in raw_matches:
@@ -76,31 +92,62 @@ async def _get_report_henrik(
             mmr = {}
 
     rank_data = rank_from_mmr(mmr, matches)
-    report = build_riot_report(puuid, game_name, tag_line, matches, rank_data)
-    logger.info("Built RiotReport (henrik) for %s#%s with %d matches", game_name, tag_line, len(matches))
+    report = build_riot_report(puuid, game_name, tag_line, matches, rank_data, region=resolved_region)
+    logger.info(
+        "Built RiotReport (henrik) for %s#%s with %d matches (region=%s)",
+        game_name, tag_line, len(matches), resolved_region,
+    )
     return report
 
 
 async def _get_report_riot(
     game_name: str, tag_line: str, region: str, match_count: int
 ) -> RiotReport:
-    async with RiotClient(region) as client:
-        puuid = await client.get_puuid(game_name, tag_line)
-        logger.debug("Riot resolved puuid=%s for %s#%s", puuid, game_name, tag_line)
+    """
+    Region auto-detection: the caller's `region` (or the "na" default) is tried
+    first. If PUUID/match-list lookup fails with 403/404 — the caller guessed
+    wrong, or omitted region entirely for a non-NA player — the remaining
+    regions in `_REGION_FALLBACK_ORDER` are tried in turn. The region that
+    actually resolves is stored on `RiotReport.region`.
+    """
+    candidates = [region] + [r for r in _REGION_FALLBACK_ORDER if r != region]
 
-        match_ids = await client.get_match_ids(puuid, count=match_count)
-        matches = []
-        for mid in match_ids:
-            try:
-                raw = await client.get_match(mid)
-                stat = parse_match(raw, puuid)
-                if stat:
-                    matches.append(stat)
-            except RiotAPIError:
-                logger.warning("Skipping match %s due to RiotAPIError", mid)
+    puuid = None
+    matches: list = []
+    resolved_region = region
+    for i, candidate in enumerate(candidates):
+        is_last = i == len(candidates) - 1
+        try:
+            async with RiotClient(candidate) as client:
+                puuid = await client.get_puuid(game_name, tag_line)
+                logger.debug("Riot resolved puuid=%s for %s#%s in region=%s", puuid, game_name, tag_line, candidate)
+
+                match_ids = await client.get_match_ids(puuid, count=match_count)
+                matches = []
+                for mid in match_ids:
+                    try:
+                        raw = await client.get_match(mid)
+                        stat = parse_match(raw, puuid)
+                        if stat:
+                            matches.append(stat)
+                    except RiotAPIError:
+                        logger.warning("Skipping match %s due to RiotAPIError", mid)
+                        continue
+            resolved_region = candidate
+            break
+        except RiotAPIError as exc:
+            if exc.status in (403, 404) and not is_last:
+                logger.info(
+                    "Region %s failed (%s) for %s#%s — trying next candidate",
+                    candidate, exc.status, game_name, tag_line,
+                )
                 continue
+            raise
 
     rank_data = derive_rank(matches)
-    report = build_riot_report(puuid, game_name, tag_line, matches, rank_data)
-    logger.info("Built RiotReport (riot) for %s#%s with %d matches", game_name, tag_line, len(matches))
+    report = build_riot_report(puuid, game_name, tag_line, matches, rank_data, region=resolved_region)
+    logger.info(
+        "Built RiotReport (riot) for %s#%s with %d matches (region=%s)",
+        game_name, tag_line, len(matches), resolved_region,
+    )
     return report

@@ -2,16 +2,43 @@
 
 from __future__ import annotations
 
+import json
 import os
+import sys
 from typing import Any
 
 import httpx
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 from dotenv import load_dotenv
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+from services.logging import get_logger
+
 load_dotenv()
 
 RIOT_API_KEY = os.getenv("RIOT_API_KEY", "")
+
+# Optional Redis match cache. Match data is immutable once a game ends, so
+# caching by match ID saves a Riot API call whenever multiple players' reports
+# pull the same match. No-op (cache always misses) when REDIS_URL is unset.
+REDIS_URL = os.getenv("REDIS_URL", "")
+MATCH_CACHE_TTL_S = 86400  # 24h
+
+logger = get_logger("services.riot.client")
+
+_redis = None
+
+
+def _redis_client():
+    """Lazily create a shared async Redis client. Returns None when REDIS_URL
+    is unset, which callers treat as "cache disabled"."""
+    global _redis
+    if not REDIS_URL:
+        return None
+    if _redis is None:
+        import redis.asyncio as aioredis
+        _redis = aioredis.from_url(REDIS_URL, decode_responses=True)
+    return _redis
 
 REGIONS = {
     "na":    "americas",
@@ -109,9 +136,30 @@ class RiotClient:
         return [m["matchId"] for m in history[:count]]
 
     async def get_match(self, match_id: str) -> dict[str, Any]:
-        """Fetch full match data for a match ID."""
+        """Fetch full match data for a match ID. Cached in Redis for 24h when
+        REDIS_URL is set; falls straight through to the API when it's not, or
+        if Redis itself is unreachable (cache errors never fail the request)."""
+        cache_key = f"match:{match_id}"
+        r = _redis_client()
+
+        if r is not None:
+            try:
+                cached = await r.get(cache_key)
+                if cached is not None:
+                    return json.loads(cached)
+            except Exception as exc:
+                logger.warning("Redis GET failed for %s (%s) — falling back to API", cache_key, exc)
+
         url = f"https://{self.match_host}/val/match/v1/matches/{match_id}"
-        return await self._get(url)
+        data = await self._get(url)
+
+        if r is not None:
+            try:
+                await r.set(cache_key, json.dumps(data), ex=MATCH_CACHE_TTL_S)
+            except Exception as exc:
+                logger.warning("Redis SET failed for %s (%s)", cache_key, exc)
+
+        return data
 
     async def close(self):
         await self._client.aclose()

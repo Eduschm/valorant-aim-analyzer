@@ -142,6 +142,23 @@ def test_build_riot_report_empty_matches():
     assert report.total_matches == 0 if hasattr(report, "total_matches") else report.matches == []
 
 
+def test_build_riot_report_region_defaults_to_na():
+    matches = [MatchStat("m1","Jett","Vandal",18,12,3,25.0,160.0,True)]
+    report = build_riot_report("p","Name","TAG",matches,{"rank":"Gold 2","rank_delta":0})
+    assert report.region == "na"
+
+
+def test_build_riot_report_region_passthrough():
+    matches = [MatchStat("m1","Jett","Vandal",18,12,3,25.0,160.0,True)]
+    report = build_riot_report("p","Name","TAG",matches,{"rank":"Gold 2","rank_delta":0}, region="eu")
+    assert report.region == "eu"
+
+
+def test_build_riot_report_region_passthrough_empty_matches():
+    report = build_riot_report("p","Name","TAG",[],{"rank":"Unranked","rank_delta":0}, region="kr")
+    assert report.region == "kr"
+
+
 # ------------------------------------------------------------------ #
 # Weapon UUID → name resolution  (Issue #22)
 # ------------------------------------------------------------------ #

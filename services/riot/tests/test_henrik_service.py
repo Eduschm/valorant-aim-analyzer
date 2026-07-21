@@ -4,7 +4,7 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 
 import pytest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, patch, call
 
 from contracts.schemas import RiotReport
 
@@ -94,3 +94,45 @@ async def test_get_riot_report_invalid_format_raises():
     from services.riot.service import get_riot_report
     with pytest.raises(ValueError, match="Invalid Riot ID"):
         await get_riot_report("NoHashHere")
+
+
+# ------------------------------------------------------------------ #
+# Region auto-detection (issue #12)
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_henrik_region_resolved_from_account_response(monkeypatch):
+    """Account lookup returns the player's true region — used for matches/MMR
+    even though the caller only guessed 'na', and stored on the report."""
+    monkeypatch.setenv("MATCH_PROVIDER", "henrik")
+    with patch("services.riot.service.HenrikClient") as MockClient:
+        inst = MockClient.return_value.__aenter__.return_value
+        inst.get_account = AsyncMock(return_value={"puuid": PUUID, "region": "eu"})
+        inst.get_matches = AsyncMock(return_value=[HENRIK_MATCH])
+        inst.get_mmr = AsyncMock(return_value=HENRIK_MMR)
+
+        from services.riot.service import get_riot_report
+        report = await get_riot_report("TenZ#0505", region="na")
+
+    assert report.region == "eu"
+    # First client scoped to the caller's guess (for account lookup), second
+    # re-scoped to the resolved region for matches/MMR.
+    assert MockClient.call_args_list == [call("na"), call("eu")]
+
+
+@pytest.mark.asyncio
+async def test_henrik_region_defaults_to_requested_when_account_omits_it(monkeypatch):
+    """Account response has no 'region' key — falls back to the requested region
+    instead of crashing or resolving to None."""
+    monkeypatch.setenv("MATCH_PROVIDER", "henrik")
+    with patch("services.riot.service.HenrikClient") as MockClient:
+        inst = MockClient.return_value.__aenter__.return_value
+        inst.get_account = AsyncMock(return_value={"puuid": PUUID})
+        inst.get_matches = AsyncMock(return_value=[HENRIK_MATCH])
+        inst.get_mmr = AsyncMock(return_value=HENRIK_MMR)
+
+        from services.riot.service import get_riot_report
+        report = await get_riot_report("TenZ#0505", region="kr")
+
+    assert report.region == "kr"
+    assert MockClient.call_args_list == [call("kr"), call("kr")]
