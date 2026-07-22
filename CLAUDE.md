@@ -213,7 +213,7 @@ valorant-aim-analyzer/
 ├── .env              Local config (secrets, API keys) — gitignored
 ├── pytest.ini        Python test configuration
 ├── requirements.txt  All Python dependencies
-└── dev.ps1, dev-frontend.ps1   Startup scripts
+└── dev.ps1, dev-frontend.ps1, dev.sh, dev-frontend.sh   Startup scripts
 ```
 
 Service dependency graph:
@@ -527,7 +527,7 @@ ANTHROPIC_API_KEY=sk-ant-...  # https://console.anthropic.com
 DEV_MODE=true
 ```
 
-Frontend config (`frontend/.env.local`):
+Frontend config (`frontend/.env.local`, copy from `frontend/.env.local.example`):
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_MOCK_MODE=false
@@ -536,7 +536,12 @@ NEXT_PUBLIC_LOG_LEVEL=debug
 
 ### Run backend
 
+```bash
+# Linux / Mac
+./dev.sh
+```
 ```powershell
+# Windows
 .\dev.ps1
 ```
 
@@ -544,7 +549,12 @@ Starts FastAPI on `http://localhost:8000` with auto-reload.
 
 ### Run frontend (separate terminal)
 
+```bash
+# Linux / Mac
+./dev-frontend.sh
+```
 ```powershell
+# Windows
 .\dev-frontend.ps1
 ```
 

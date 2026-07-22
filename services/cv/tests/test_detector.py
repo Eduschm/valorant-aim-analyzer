@@ -74,10 +74,9 @@ def test_detector_uses_fallback_when_model_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MODEL_PATH", str(tmp_path / "nonexistent.pt"))
     monkeypatch.setattr(config, "FALLBACK_MODEL", "yolov8n.pt")
 
+    import services.cv.src.detector as det_mod
+
     with patch("services.cv.src.detector.YOLO") as MockYOLO:
         MockYOLO.return_value = MagicMock()
-        from importlib import reload
-        import services.cv.src.detector as det_mod
-        reload(det_mod)
         d = det_mod.Detector()
         assert d._fallback is True
