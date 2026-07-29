@@ -1,5 +1,7 @@
 # CLAUDE.md — Single Source of Truth
 
+[![CI](https://github.com/Eduschm/valorant-aim-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Eduschm/valorant-aim-analyzer/actions/workflows/ci.yml)
+
 Read this before touching any code. Everything you need is here.
 
 ---
